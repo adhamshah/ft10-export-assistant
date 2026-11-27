@@ -44,7 +44,16 @@ def call_space(name, data):
             continue
         kind, payload = events[-1]
         if kind == "error":
-            raise RuntimeError("The model reported an error. Please try again.")
+            detail = ""
+            try:
+                parsed = json.loads(payload)
+                detail = parsed if isinstance(parsed, str) else json.dumps(parsed)
+            except Exception:  # noqa: BLE001
+                detail = payload
+            detail = "" if detail in ("", "null", "None") else f" Details: {detail[:300]}"
+            raise RuntimeError(
+                "The Space returned an error (check the Space logs, and that the GPU quota is not used up)." + detail
+            )
         return json.loads(payload)
     raise RuntimeError(last_error)
 
